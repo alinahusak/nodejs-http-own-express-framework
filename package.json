@@ -11,7 +11,10 @@
     "http:client": "tsx src/http/http-client.ts",
     "web:plain": "tsx src/simple-web/server-plain.ts",
     "web": "tsx src/simple-web/server.ts",
-    "poster": "tsx src/poster/server.ts"
+    "poster": "tsx src/poster/server.ts",
+    "poster:1": "tsx src/poster/server.ts 9001",
+    "poster:2": "tsx src/poster/server.ts 9002",
+    "proxy": "tsx src/proxy/proxy.ts"
   },
   "engines": {
     "node": ">=18"

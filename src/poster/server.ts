@@ -21,7 +21,10 @@ import {
   updateUser,
 } from "./data";
 
-const PORT = Number(process.env.PORT) || 8080;
+// Port comes from the command line (`tsx server.ts 9001`), then PORT, then 8080.
+// That lets us start several copies of the same app behind the proxy.
+const PORT = Number(process.argv[2]) || Number(process.env.PORT) || 8080;
+const INSTANCE = `poster:${PORT}`;
 const PUBLIC_DIR = path.join(__dirname, "public");
 const SESSION_COOKIE = "poster_session";
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // a week, in seconds
@@ -64,6 +67,11 @@ function readFields(body: unknown, ...names: string[]) {
 
 const app = new Butter();
 
+// Tell the client which copy of the app answered (handy behind the proxy).
+app.beforeEach(async (req, res, next) => {
+  res.setHeader("X-Served-By", INSTANCE);
+  await next();
+});
 app.beforeEach(logger());
 app.beforeEach(json());
 app.beforeEach(servePages);
@@ -145,5 +153,5 @@ app.post("/api/posts", (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`[poster] running on http://localhost:${PORT}`);
+  console.log(`[${INSTANCE}] running on http://localhost:${PORT}`);
 });
