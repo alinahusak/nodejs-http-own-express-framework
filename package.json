@@ -9,7 +9,8 @@
     "net:client": "tsx src/net/tcp-client.ts",
     "http:server": "tsx src/http/http-server.ts",
     "http:client": "tsx src/http/http-client.ts",
-    "web:plain": "tsx src/simple-web/server-plain.ts"
+    "web:plain": "tsx src/simple-web/server-plain.ts",
+    "web": "tsx src/simple-web/server.ts"
   },
   "engines": {
     "node": ">=18"
