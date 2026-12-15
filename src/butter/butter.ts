@@ -4,6 +4,7 @@
  * What it gives you:
  *  - routing by HTTP method + exact path (the query string is ignored);
  *  - response helpers: res.status(), res.json(), res.sendFile();
+ *  - middleware registered with app.beforeEach(), run in order before routes;
  *  - a JSON 404 for unknown routes and a JSON 500 when a handler throws.
  */
 import http from "node:http";
@@ -17,6 +18,8 @@ export interface ButterRequest extends http.IncomingMessage {
   path: string;
   /** Parsed query string. */
   query: URLSearchParams;
+  /** Parsed request body, filled in by a body-parsing middleware. */
+  body?: unknown;
 }
 
 export interface ButterResponse extends http.ServerResponse {
@@ -29,6 +32,18 @@ export interface ButterResponse extends http.ServerResponse {
 }
 
 export type Handler = (req: ButterRequest, res: ButterResponse) => void | Promise<void>;
+
+export type Next = () => Promise<void>;
+
+/**
+ * A middleware either answers the request itself or calls next()
+ * to pass control to the next middleware (and finally to the route).
+ */
+export type Middleware = (
+  req: ButterRequest,
+  res: ButterResponse,
+  next: Next,
+) => void | Promise<void>;
 
 const MIME_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -45,9 +60,16 @@ const MIME_TYPES: Record<string, string> = {
 export default class Butter {
   private server: http.Server;
   private routes = new Map<string, Handler>();
+  private middlewares: Middleware[] = [];
 
   constructor() {
     this.server = http.createServer((req, res) => this.handle(req, res));
+  }
+
+  /** Register a middleware that runs before every route. */
+  beforeEach(middleware: Middleware): this {
+    this.middlewares.push(middleware);
+    return this;
   }
 
   /** Register a handler for a method + path pair. */
@@ -137,14 +159,31 @@ export default class Butter {
 
   private async handle(rawReq: http.IncomingMessage, rawRes: http.ServerResponse) {
     const { req, res } = this.enhance(rawReq, rawRes);
-    const handler = this.routes.get(Butter.key(req.method ?? "GET", req.path));
 
-    if (!handler) {
-      return res.status(404).json({ error: `Cannot ${req.method} ${req.path}` });
-    }
+    // The route is looked up only after all middleware called next(),
+    // so a middleware can answer paths that have no route at all.
+    const runRoute = async () => {
+      const handler = this.routes.get(Butter.key(req.method ?? "GET", req.path));
+      if (!handler) {
+        return res.status(404).json({ error: `Cannot ${req.method} ${req.path}` });
+      }
+      await handler(req, res);
+    };
+
+    const runMiddleware = async (index: number): Promise<void> => {
+      const middleware = this.middlewares[index];
+      if (!middleware) return runRoute();
+
+      let called = false;
+      await middleware(req, res, () => {
+        if (called) throw new Error("next() was called more than once");
+        called = true;
+        return runMiddleware(index + 1);
+      });
+    };
 
     try {
-      await handler(req, res);
+      await runMiddleware(0);
     } catch (err) {
       console.error(`[butter] ${req.method} ${req.path} failed:`, err);
       if (!res.headersSent) {
