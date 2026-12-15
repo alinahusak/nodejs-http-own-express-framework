@@ -1,0 +1,137 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #f6f5f2;
+  color: #1f1f1f;
+}
+
+a {
+  color: inherit;
+}
+
+/* ---------- header ---------- */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background: #fff;
+  border-bottom: 1px solid #e5e3de;
+}
+
+.logo {
+  font-size: 1.4rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: #c2410c;
+}
+
+.nav {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.nav a,
+.nav button {
+  font: inherit;
+  text-decoration: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #444;
+}
+
+.nav a:hover,
+.nav button:hover {
+  color: #c2410c;
+}
+
+/* ---------- content ---------- */
+
+.container {
+  max-width: 640px;
+  margin: 32px auto;
+  padding: 0 16px;
+}
+
+.post {
+  margin-bottom: 16px;
+  padding: 20px;
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid #e5e3de;
+}
+
+.post h2 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+.post p {
+  margin: 0 0 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.meta {
+  font-size: 0.85rem;
+  color: #777;
+}
+
+.empty,
+.error {
+  text-align: center;
+  color: #777;
+}
+
+.error {
+  color: #b91c1c;
+}
+
+/* ---------- forms ---------- */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid #e5e3de;
+}
+
+.form h1 {
+  margin: 0 0 8px;
+}
+
+.form input,
+.form textarea,
+.form button {
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+.form textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.form button {
+  background: #c2410c;
+  border-color: #c2410c;
+  color: #fff;
+  cursor: pointer;
+}
+
+.form .message {
+  min-height: 1.2em;
+  margin: 0;
+}

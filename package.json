@@ -10,7 +10,8 @@
     "http:server": "tsx src/http/http-server.ts",
     "http:client": "tsx src/http/http-client.ts",
     "web:plain": "tsx src/simple-web/server-plain.ts",
-    "web": "tsx src/simple-web/server.ts"
+    "web": "tsx src/simple-web/server.ts",
+    "poster": "tsx src/poster/server.ts"
   },
   "engines": {
     "node": ">=18"
