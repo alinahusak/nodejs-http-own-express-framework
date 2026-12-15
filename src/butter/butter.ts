@@ -4,6 +4,7 @@
  * What it gives you:
  *  - routing by HTTP method + exact path (the query string is ignored);
  *  - response helpers: res.status(), res.json(), res.sendFile();
+ *  - cookies: req.cookies to read them, res.cookie() / res.clearCookie() to set them;
  *  - middleware registered with app.beforeEach(), run in order before routes;
  *  - a JSON 404 for unknown routes and a JSON 500 when a handler throws.
  */
@@ -20,6 +21,18 @@ export interface ButterRequest extends http.IncomingMessage {
   query: URLSearchParams;
   /** Parsed request body, filled in by a body-parsing middleware. */
   body?: unknown;
+  /** All cookies from the Cookie header, by name. */
+  cookies: Record<string, string>;
+  /** Id of the logged-in user, filled in by an auth middleware. */
+  userId?: number;
+}
+
+export interface CookieOptions {
+  maxAge?: number; // seconds
+  path?: string;
+  httpOnly?: boolean;
+  sameSite?: "Strict" | "Lax" | "None";
+  secure?: boolean;
 }
 
 export interface ButterResponse extends http.ServerResponse {
@@ -29,6 +42,40 @@ export interface ButterResponse extends http.ServerResponse {
   json(data: unknown): void;
   /** Stream a file. Content-Type is guessed from the extension if omitted. */
   sendFile(filePath: string, contentType?: string): void;
+  /** Add a Set-Cookie header. Chainable. */
+  cookie(name: string, value: string, options?: CookieOptions): ButterResponse;
+  /** Tell the browser to delete a cookie. Chainable. */
+  clearCookie(name: string, options?: CookieOptions): ButterResponse;
+}
+
+/** Parse "a=1; b=hello%20world" into { a: "1", b: "hello world" }. */
+export function parseCookies(header: string | undefined): Record<string, string> {
+  const cookies: Record<string, string> = {};
+  if (!header) return cookies;
+
+  for (const pair of header.split(";")) {
+    const index = pair.indexOf("=");
+    if (index === -1) continue;
+    const name = pair.slice(0, index).trim();
+    const value = pair.slice(index + 1).trim();
+    if (!name) continue;
+    try {
+      cookies[name] = decodeURIComponent(value);
+    } catch {
+      cookies[name] = value;
+    }
+  }
+  return cookies;
+}
+
+function serializeCookie(name: string, value: string, options: CookieOptions = {}) {
+  const parts = [`${name}=${encodeURIComponent(value)}`];
+  parts.push(`Path=${options.path ?? "/"}`);
+  if (options.maxAge !== undefined) parts.push(`Max-Age=${Math.floor(options.maxAge)}`);
+  if (options.httpOnly ?? true) parts.push("HttpOnly");
+  parts.push(`SameSite=${options.sameSite ?? "Lax"}`);
+  if (options.secure) parts.push("Secure");
+  return parts.join("; ");
 }
 
 export type Handler = (req: ButterRequest, res: ButterResponse) => void | Promise<void>;
@@ -117,8 +164,19 @@ export default class Butter {
     const req = rawReq as ButterRequest;
     req.path = url.pathname;
     req.query = url.searchParams;
+    req.cookies = parseCookies(rawReq.headers.cookie);
 
     const res = rawRes as ButterResponse;
+
+    res.cookie = (name, value, options) => {
+      // Several cookies mean several Set-Cookie headers, so keep a list.
+      const previous = res.getHeader("Set-Cookie");
+      const list = Array.isArray(previous) ? previous : previous ? [String(previous)] : [];
+      res.setHeader("Set-Cookie", [...list, serializeCookie(name, value, options)]);
+      return res;
+    };
+
+    res.clearCookie = (name, options) => res.cookie(name, "", { ...options, maxAge: 0 });
 
     res.status = (code) => {
       res.statusCode = code;

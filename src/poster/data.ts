@@ -2,6 +2,7 @@
  * In-memory "database" for Poster.
  * Everything lives in arrays and is reset when the server restarts.
  */
+import { randomBytes } from "node:crypto";
 
 export interface User {
   id: number;
@@ -55,6 +56,44 @@ let nextPostId = posts.length + 1;
 
 export function findUserById(id: number) {
   return users.find((u) => u.id === id);
+}
+
+export function findUserByUsername(username: string) {
+  return users.find((u) => u.username === username);
+}
+
+/** User data that is safe to send to the browser. */
+export function toPublicUser(user: User) {
+  return { id: user.id, name: user.name, username: user.username };
+}
+
+export function updateUser(
+  user: User,
+  changes: { name?: string; username?: string; password?: string },
+) {
+  if (changes.name !== undefined) user.name = changes.name;
+  if (changes.username !== undefined) user.username = changes.username;
+  if (changes.password) user.password = changes.password;
+  return user;
+}
+
+// ---------- sessions ----------
+
+/** token -> userId. Lives in this process only (see the proxy step for why that matters). */
+const sessions = new Map<string, number>();
+
+export function createSession(userId: number): string {
+  const token = randomBytes(24).toString("hex");
+  sessions.set(token, userId);
+  return token;
+}
+
+export function getSessionUserId(token: string | undefined) {
+  return token ? sessions.get(token) : undefined;
+}
+
+export function deleteSession(token: string) {
+  sessions.delete(token);
 }
 
 function toPublic(post: Post): PublicPost {
