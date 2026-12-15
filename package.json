@@ -1,0 +1,17 @@
+{
+  "name": "nodejs-http-own-express-framework",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Exploring HTTP in Node.js: from raw TCP sockets to a tiny Express-like framework",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
