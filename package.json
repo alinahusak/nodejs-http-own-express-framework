@@ -6,7 +6,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "net:server": "tsx src/net/tcp-server.ts",
-    "net:client": "tsx src/net/tcp-client.ts"
+    "net:client": "tsx src/net/tcp-client.ts",
+    "http:server": "tsx src/http/http-server.ts",
+    "http:client": "tsx src/http/http-client.ts"
   },
   "engines": {
     "node": ">=18"
